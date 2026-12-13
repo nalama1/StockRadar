@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de inventario del supermercado</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--red:#dc2626;--orange:#ea580c;--yellow:#ca8a04;--green:#16a34a;--blue:#2563eb;--gray:#9ca3af}
+@media (prefers-color-scheme:dark){:root{--bg:#111827;--card:#1f2937;--text:#f3f4f6;--muted:#9ca3af;--line:#374151}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header,main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:0}
+.sub{color:var(--muted);font-size:.85rem;margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card .n{font-size:1.8rem;font-weight:700}
+.card .l{color:var(--muted);font-size:.85rem}
+.row{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:16px}
+@media (max-width:800px){.row{grid-template-columns:1fr}}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+select{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.sel{background:rgba(37,99,235,.1)}
+.badge{padding:2px 8px;border-radius:999px;color:#fff;font-size:.75rem}
+.red{background:var(--red)}.orange{background:var(--orange)}.yellow{background:var(--yellow)}.green{background:var(--green)}
+.rec{background:rgba(37,99,235,.1);border-left:4px solid var(--blue);padding:10px;border-radius:6px;margin:8px 0 12px}
+.chart{position:relative;height:260px}
+footer{max-width:1100px;margin:0 auto;padding:8px 16px 32px;color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>Panel de inventario · Supermercado</h1>
+  <div class="sub" id="asof">Cargando…</div>
+</header>
+<main>
+  <section class="cards" id="cards"></section>
+  <section class="row">
+    <div class="panel"><b>Productos por estado</b><div class="chart"><canvas id="statusChart"></canvas></div></div>
+    <div class="panel" id="detail"><b>Detalle del producto</b><p class="sub">Haz clic en un producto de la tabla para ver su recomendación y sus ventas 2025 vs 2026.</p></div>
+  </section>
+  <section class="panel">
+    <div class="filters">
+      <select id="fCategory"><option value="">Todas las categorías</option></select>
+      <select id="fStatus"><option value="">Todos los estados</option></select>
+    </div>
+    <div class="wrap"><table>
+      <thead><tr><th>Producto</th><th>Categoría</th><th>Stock</th><th>Cobertura (días)</th><th>Días sin ventas</th><th>vs 2025</th><th>Capital parado</th><th>Estado</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </section>
+</main>
+<footer>Datos sintéticos de prueba. No incluye información real de personas ni empresas. Inicio de sesión: mejora futura.</footer>
+<script>
+const STATUS = {
+  no_sales: {label: "Sin ventas", cls: "red", color: "#dc2626", order: 0},
+  stockout_risk: {label: "Se agota", cls: "orange", color: "#ea580c", order: 1},
+  overstock: {label: "Sobrestock", cls: "yellow", color: "#ca8a04", order: 2},
+  ok: {label: "Saludable", cls: "green", color: "#16a34a", order: 3}
+};
+const MONTHS = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const money = v => "$" + Math.round(v).toLocaleString("en-US");
+let DATA = null, statusChart = null, lineChart = null;
+
+fetch("data.json").then(r => r.json()).then(d => { DATA = d; init(); })
+  .catch(() => { document.getElementById("asof").textContent = "No se pudo cargar data.json (abre la página desde un servidor, no con doble clic)."; });
+
+function init() {
+  const s = DATA.summary;
+  document.getElementById("asof").textContent = "Datos al " + s.as_of + " · " + s.total_products + " productos";
+  document.getElementById("cards").innerHTML = [
+    [s.no_sales, "Productos sin ventas", "var(--red)"],
+    [s.stockout_risk, "Productos por agotarse", "var(--orange)"],
+    [s.overstock, "Productos con sobrestock", "var(--yellow)"],
+    [money(s.tied_capital_total), "Capital inmovilizado", "var(--blue)"]
+  ].map(c => `<div class="card"><div class="n" style="color:${c[2]}">${c[0]}</div><div class="l">${c[1]}</div></div>`).join("");
+
+  const cats = [...new Set(DATA.products.map(p => p.category))].sort();
+  document.getElementById("fCategory").innerHTML += cats.map(c => `<option>${c}</option>`).join("");
+  document.getElementById("fStatus").innerHTML += Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+  document.getElementById("fCategory").onchange = renderTable;
+  document.getElementById("fStatus").onchange = renderTable;
+
+  statusChart = new Chart(document.getElementById("statusChart"), {
+    type: "doughnut",
+    data: {
+      labels: Object.values(STATUS).map(v => v.label),
+      datasets: [{ data: Object.keys(STATUS).map(k => DATA.products.filter(p => p.status === k).length), backgroundColor: Object.values(STATUS).map(v => v.color) }]
+    },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+  });
+  renderTable();
+}
+
+function renderTable() {
+  const cat = document.getElementById("fCategory").value;
+  const st = document.getElementById("fStatus").value;
+  const rows = DATA.products
+    .filter(p => (!cat || p.category === cat) && (!st || p.status === st))
+    .sort((a, b) => STATUS[a.status].order - STATUS[b.status].order || b.tied_capital - a.tied_capital);
+  document.getElementById("tbody").innerHTML = rows.map(p => {
+    const yoy = p.yoy_change_pct === null ? "—" : (p.yoy_change_pct > 0 ? "+" : "") + p.yoy_change_pct + "%";
+    const yoyColor = p.yoy_change_pct !== null && p.yoy_change_pct <= -30 ? "var(--red)" : "inherit";
+    return `<tr data-id="${p.product_id}"><td>${p.name}</td><td>${p.category}</td><td>${p.stock}</td>
+      <td>${p.coverage_days === null ? "—" : p.coverage_days}</td><td>${p.days_without_sales}</td>
+      <td style="color:${yoyColor}">${yoy}</td><td>${money(p.tied_capital)}</td>
+      <td><span class="badge ${STATUS[p.status].cls}">${STATUS[p.status].label}</span></td></tr>`;
+  }).join("");
+  document.querySelectorAll("#tbody tr").forEach(tr => tr.onclick = () => showDetail(tr.dataset.id));
+}
+
+function showDetail(id) {
+  const p = DATA.products.find(x => x.product_id === id);
+  document.querySelectorAll("#tbody tr").forEach(tr => tr.classList.toggle("sel", tr.dataset.id === id));
+  document.getElementById("detail").innerHTML = `
+    <b>${p.name}</b> <span class="badge ${STATUS[p.status].cls}">${STATUS[p.status].label}</span>
+    <div class="rec">${p.recommendation}</div>
+    <div class="sub">Stock: ${p.stock} · Stock recomendado (30 días): ${p.ideal_stock} · Compra sugerida: ${p.suggested_purchase}</div>
+    <div class="chart"><canvas id="lineChart"></canvas></div>`;
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById("lineChart"), {
+    type: "line",
+    data: {
+      labels: MONTHS,
+      datasets: [
+        { label: "2025", data: p.monthly_2025, borderColor: "#9ca3af", tension: .3 },
+        { label: "2026", data: p.monthly_2026, borderColor: "#2563eb", tension: .3 }
+      ]
+    },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom" } }, scales: { y: { beginAtZero: true, title: { display: true, text: "Unidades vendidas" } } } }
+  });
+}
+</script>
+</body>
+</html>

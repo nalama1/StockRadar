@@ -1,0 +1,68 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+
+# === Secrets & credentials — NEVER commit these ===
+.env
+.env.local
+.env.*.local
+.aws/
+*.pem
+*.key
+*.p12
+credentials
+aws_credentials
+
+# === Node (not used in MVP, guard anyway) ===
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+package-lock.json
+yarn.lock
+
+# === AWS / SAM / CDK ===
+.aws-sam/
+samconfig.toml
+cdk.out/
+cors.json
+
+# === IDE ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# === Kiro local settings (may contain tokens) ===
+.kiro/settings/mcp.json
+
+# === OS ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Misc artifacts ===
+*.zip
+*.log
+*.tmp
+*.temp
+
+# === Data — CSVs are small synthetic files; include them.
+# Real datasets (e.g. Corporación Favorita) must NOT be committed.
+# Kaggle downloads are typically large and contain real data.
+# If you ever download them locally, add their folder here:
+# kaggle/
