@@ -19,7 +19,7 @@ Sales, inventory, and product data live in separate places, so answering a simpl
 ## Key Objectives
 
 - Combine 3 data sources and turn them into clear findings
-- Classify every product as: no sales, stockout risk, overstock, or healthy
+- Classify every product as: no sales, stockout risk, overstock, or ok
 - Compare sales 2025 vs 2026 and flag products whose sales dropped sharply
 - Quantify tied-up capital and the suggested purchase quantity
 - Give one clear, plain-language recommendation per product

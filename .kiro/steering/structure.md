@@ -5,7 +5,8 @@
 /web               → Static dashboard served by AWS Amplify Hosting (index.html, data.json)
 /.kiro/steering    → Project guidelines for Kiro (product.md, structure.md, security.md, etc.)
 amplify.yml        → Amplify Hosting build settings (static site, baseDirectory: web, no build step)
-README.md          → Bilingual: title, description, problem it solves, architecture, how to run and deploy
+README.md          → English README (links to README.es.md)
+README.es.md       → Spanish README (links to README.md)
 .gitignore         → Excludes secrets, caches, and temporary files
 
 There is no backend or infrastructure folder in the MVP. If infrastructure as code is added later, use /infra.
@@ -51,5 +52,5 @@ There is no backend or infrastructure folder in the MVP. If infrastructure as co
 - Specs (requirements.md, design.md, tasks.md): in English, consistent with code
 - Steering files (product.md, structure.md, security.md, etc.): in English
 - Code comments: in English
-- README: bilingual, Spanish first, then English
+- README: two files — README.md in English and README.es.md in Spanish, each linking to the other
 - User interface: Spanish

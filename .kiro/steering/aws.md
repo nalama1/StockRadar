@@ -92,7 +92,7 @@ Reason: The project must remain static, serverless, cost-efficient, and delivera
 
 - Code, comments, and variable names are in English.
 - The user interface text is in Spanish.
-- The README is bilingual (Spanish first, then English).
+- The README is two files: README.md in English and README.es.md in Spanish, each linking to the other.
 
 ## Future Scalability
 
