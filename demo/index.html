@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock Radar: demo narrada</title>
+  <meta name="description" content="Demo de Stock Radar con narración de Amazon Polly, publicada con S3 y CloudFront.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f6f7f9;
+      --text: #1a1a1a;
+      --muted: #5f6368;
+      --accent: #ff9900;
+      --border: #e2e4e8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121212;
+        --card: #1c1c1e;
+        --text: #eaeaea;
+        --muted: #a0a0a0;
+        --border: #2c2c2e;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      line-height: 1.6;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 4px solid var(--accent);
+      padding-bottom: .4rem;
+      margin-bottom: 1rem;
+    }
+    h1 { margin: 0; }
+    #langBtn {
+      cursor: pointer;
+      padding: .4rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--accent);
+      color: #1a1a1a;
+      font-weight: 700;
+    }
+    .video-wrap {
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .2);
+    }
+    video { width: 100%; height: 100%; display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-top: 1.5rem;
+    }
+    .card h2 { margin-top: 0; font-size: 1.1rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; margin: 0; }
+    .tags li {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: .2rem .8rem;
+      font-size: .85rem;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+    .btn {
+      display: inline-block;
+      padding: .6rem 1.2rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      background: var(--accent);
+      color: #1a1a1a;
+    }
+    .btn.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn:hover, .btn:focus-visible { filter: brightness(.92); }
+    footer { color: var(--muted); font-size: .9rem; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <h1>🎬 Stock Radar</h1>
+    <button type="button" id="langBtn">EN</button>
+  </header>
+
+  <main>
+    <p data-en="Watch the narrated demo. It is published with Amazon S3 and CloudFront.">
+      Mira la demo con narración. Está publicada con Amazon S3 y CloudFront.
+    </p>
+
+    <div class="video-wrap">
+      <video controls preload="metadata" playsinline>
+        <source src="media/demo.mp4" type="video/mp4">
+        Tu navegador no puede reproducir este video.
+      </video>
+    </div>
+
+    <section class="card">
+      <h2 data-en="Technologies used">Tecnologías usadas</h2>
+      <ul class="tags">
+        <li>Amazon S3</li>
+        <li>Amazon CloudFront</li>
+        <li>Amazon Polly</li>
+        <li>ffmpeg</li>
+      </ul>
+    </section>
+
+    <div class="actions">
+      <a class="btn" href="https://github.com/TU-USUARIO/TU-REPO" target="_blank" rel="noopener" data-en="View the tutorial on GitHub">Ver el tutorial en GitHub</a>
+      <a class="btn secondary" href="media/demo.mp4" download data-en="Download the video">Descargar el video</a>
+    </div>
+  </main>
+
+  <footer data-en="Built with ☁️ AWS · Open source (MIT)">Hecho con ☁️ AWS · Código abierto (MIT)</footer>
+
+  <script>
+    const btn = document.getElementById("langBtn");
+    const items = document.querySelectorAll("[data-en]");
+
+    // Save the original Spanish text of each element
+    items.forEach(el => { el.dataset.es = el.textContent.trim(); });
+
+    let english = false;
+
+    btn.addEventListener("click", () => {
+      english = !english;
+      items.forEach(el => {
+        el.textContent = english ? el.dataset.en : el.dataset.es;
+      });
+      btn.textContent = english ? "ES" : "EN";
+      document.documentElement.lang = english ? "en" : "es";
+    });
+  </script>
+</body>
+</html>
