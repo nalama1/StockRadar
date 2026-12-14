@@ -5,6 +5,7 @@
 > 📖 [Read in English](README.md)
 
 ---
+![Stock Radar dashboard](docs/images/dashboard.png)
 
 ## ¿Qué es?
 
@@ -28,23 +29,7 @@ Los datos de ventas, inventario y productos viven en sistemas separados, por lo 
 
 ## Arquitectura
 
-```mermaid
-flowchart LR
-    subgraph Local["Máquina local"]
-        A["products.csv\nsales.csv\ninventory.csv"] -->|join por product_id| B["generate_data.py\npandas + numpy"]
-        B -->|escribe| C["web/data.json"]
-    end
-    subgraph AWS["AWS us-east-1"]
-        D["AWS Amplify Hosting\nsitio estático"]
-    end
-    subgraph Browser["Navegador"]
-        E["index.html\nChart.js 4.4.1"]
-    end
-    C -->|commit + push| D
-    D -->|HTTPS| E
-    B -.->|opcional --bedrock| F["Amazon Bedrock\nNova Micro"]
-    F -.->|texto de recomendación| B
-```
+![Stock Radar architecture diagram](docs/images/diagrama.png)
 
 Arquitectura estática: **sin backend en tiempo de ejecución**. Sin Lambda, sin API Gateway, sin base de datos. El script Python corre una vez en la máquina local. El navegador solo lee el archivo generado.
 
