@@ -7,6 +7,8 @@
 ---
 ![Stock Radar dashboard](docs/images/dashboard.png)
 
+🎬 **Video demo** · [3:04, con narración](https://d3d6tvcuajd2va.cloudfront.net/StockRadar/index.html)
+
 ## ¿Qué es?
 
 **Stock Radar** es un dashboard estático para gestión de inventario de supermercado. Un script Python genera tres archivos CSV sintéticos, los une por `product_id`, calcula las métricas y escribe `web/data.json`. El navegador lee ese archivo y muestra al gerente qué productos no tienen movimiento, cuáles están en riesgo de quiebre, cuánto capital está inmovilizado y qué debe hacer con cada producto.
