@@ -72,11 +72,24 @@
     .card h2 { margin-top: 0; font-size: 1.1rem; }
     .tags { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; margin: 0; }
     .tags li {
-      background: var(--bg);
-      border: 1px solid var(--border);
+      background: #0f1b2d;
+      border: 1px solid #2a4a73;
       border-radius: 999px;
       padding: .2rem .8rem;
       font-size: .85rem;
+    }
+    .tags a {
+      color: #7dd3fc;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .tags li:hover {
+      border-color: #7dd3fc;
+      box-shadow: 0 0 8px rgba(125, 211, 252, .5);
+    }
+    .tags a:hover,
+    .tags a:focus-visible {
+      color: #ffffff;
     }
     .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
     .btn {
@@ -109,25 +122,25 @@
     </p>
 
     <div class="video-wrap">
-      <video controls preload="metadata" playsinline>
-        <source src="media/demo.mp4" type="video/mp4">
-        Tu navegador no puede reproducir este video.
+      <video id="demo" controls preload="metadata" playsinline src="media/demo.mp4">
+         Tu navegador no puede reproducir este video.
       </video>
+</video>
     </div>
 
     <section class="card">
       <h2 data-en="Technologies used">Tecnologías usadas</h2>
       <ul class="tags">
-        <li>Amazon S3</li>
-        <li>Amazon CloudFront</li>
-        <li>Amazon Polly</li>
-        <li>ffmpeg</li>
+        <li><a href="https://aws.amazon.com/s3/" target="_blank" rel="noopener">Amazon S3</a></li>
+        <li><a href="https://aws.amazon.com/cloudfront/" target="_blank" rel="noopener">Amazon CloudFront</a></li>
+        <li><a href="https://aws.amazon.com/polly/" target="_blank" rel="noopener">Amazon Polly</a></li>
+        <li><a href="https://ffmpeg.org/" target="_blank" rel="noopener">ffmpeg</a></li>
       </ul>
     </section>
 
     <div class="actions">
-      <a class="btn" href="https://github.com/TU-USUARIO/TU-REPO" target="_blank" rel="noopener" data-en="View the tutorial on GitHub">Ver el tutorial en GitHub</a>
-      <a class="btn secondary" href="media/demo.mp4" download data-en="Download the video">Descargar el video</a>
+      <a class="btn" href="https://github.com/nalama1/stockradar" target="_blank" rel="noopener" data-en="View the tutorial on GitHub">Ver el tutorial en GitHub</a>
+      <a class="btn secondary" id="download" href="media/demo.mp4" download data-en="Download the video">Descargar el video</a>
     </div>
   </main>
 
@@ -136,6 +149,9 @@
   <script>
     const btn = document.getElementById("langBtn");
     const items = document.querySelectorAll("[data-en]");
+    const video = document.getElementById("demo");
+    const downloadLink = document.getElementById("download");
+    const videoFiles = { es: "media/demo.mp4", en: "media/demo_en.mp4" };
 
     // Save the original Spanish text of each element
     items.forEach(el => { el.dataset.es = el.textContent.trim(); });
@@ -144,11 +160,25 @@
 
     btn.addEventListener("click", () => {
       english = !english;
+      const lang = english ? "en" : "es";
+
+      // Translate the texts
       items.forEach(el => {
-        el.textContent = english ? el.dataset.en : el.dataset.es;
+        el.textContent = el.dataset[lang];
       });
       btn.textContent = english ? "ES" : "EN";
-      document.documentElement.lang = english ? "en" : "es";
+      document.documentElement.lang = lang;
+
+      // Swap the video, keeping the current position
+      const time = video.currentTime;
+      const wasPlaying = !video.paused;
+      video.src = videoFiles[lang];
+      video.addEventListener("loadedmetadata", () => {
+        video.currentTime = time;
+        if (wasPlaying) video.play();
+      }, { once: true });
+
+      downloadLink.href = videoFiles[lang];
     });
   </script>
 </body>
