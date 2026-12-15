@@ -5,6 +5,9 @@
 > 📖 [Leer en español](README.es.md)
 
 ---
+![Stock Radar dashboard](docs/images/dashboard(EN).png)
+
+🎬 **Demo video** · [3:04, narrated](https://d3d6tvcuajd2va.cloudfront.net/StockRadar/index.html)
 
 ## What is it?
 
@@ -28,23 +31,7 @@ Sales, inventory, and product data live in separate systems, so answering a simp
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph Local["Local machine"]
-        A["products.csv\nsales.csv\ninventory.csv"] -->|join by product_id| B["generate_data.py\npandas + numpy"]
-        B -->|writes| C["web/data.json"]
-    end
-    subgraph AWS["AWS us-east-1"]
-        D["AWS Amplify Hosting\nstatic site"]
-    end
-    subgraph Browser["Browser"]
-        E["index.html\nChart.js 4.4.1"]
-    end
-    C -->|commit + push| D
-    D -->|HTTPS| E
-    B -.->|optional --bedrock| F["Amazon Bedrock\nNova Micro"]
-    F -.->|recommendation text| B
-```
+![Stock Radar architecture diagram](docs/images/diagrama(EN).png)
 
 Static architecture: **no backend at runtime**. No Lambda, no API Gateway, no database. The Python script runs once on a local machine. The web page only reads the generated file.
 

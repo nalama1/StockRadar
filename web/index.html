@@ -45,12 +45,12 @@ footer{max-width:1100px;margin:0 auto;padding:8px 16px 32px;color:var(--muted);f
 <body>
 <header>
   <div class="header-left">
-    <h1>📦 Stock Radar</h1>
+    <h1 id="main-title"></h1>
     <div class="sub" id="asof">Cargando…</div>
   </div>
   <div class="lang-btn" role="group" aria-label="Language / Idioma">
-    <button id="btn-es" class="active" onclick="setLang('es')">ES</button>
-    <button id="btn-en"               onclick="setLang('en')">EN</button>
+    <button id="btn-es" onclick="setLang('es')">ES</button>
+    <button id="btn-en" onclick="setLang('en')">EN</button>
   </div>
 </header>
 <main>
@@ -95,6 +95,7 @@ footer{max-width:1100px;margin:0 auto;padding:8px 16px 32px;color:var(--muted);f
 // ============================================================
 const T = {
   es: {
+    "title":                "Panel de inventario · Supermercado",
     "asof-prefix":          "Datos al",
     "asof-suffix":          "productos",
     "card-no-sales":        "Productos sin ventas",
@@ -125,6 +126,7 @@ const T = {
     "footer":               "Datos sintéticos de prueba. No incluye información real de personas ni empresas. Inicio de sesión: mejora futura.",
   },
   en: {
+    "title":                "Inventory Dashboard · Supermarket",
     "asof-prefix":          "Data as of",
     "asof-suffix":          "products",
     "card-no-sales":        "Products with no sales",
@@ -197,20 +199,28 @@ function escHtml(str) {
 // ============================================================
 // Language switch — single entry point
 // ============================================================
+// setLang() is the single entry point for language changes.
+// It updates state and delegates all rendering to applyLang().
 function setLang(l) {
   lang = l;
   localStorage.setItem("sr-lang", l);
-  document.documentElement.lang = l;
-  document.getElementById("btn-es").classList.toggle("active", l === "es");
-  document.getElementById("btn-en").classList.toggle("active", l === "en");
   if (DATA) applyLang();
 }
 
 // applyLang() redraws every visible piece of text in the current language.
 function applyLang() {
+  // --- Toggle buttons and <html lang="…"> — always kept in sync here,
+  //     so they are correct on first load and on every subsequent switch.
+  document.documentElement.lang = lang;
+  document.getElementById("btn-es").classList.toggle("active", lang === "es");
+  document.getElementById("btn-en").classList.toggle("active", lang === "en");
+  document.getElementById("btn-es").setAttribute("aria-pressed", lang === "es");
+  document.getElementById("btn-en").setAttribute("aria-pressed", lang === "en");
+
   const s = DATA.summary;
 
   // --- Header
+  document.getElementById("main-title").textContent = t("title");
   document.getElementById("asof").textContent =
     t("asof-prefix") + " " + s.as_of + " · " + s.total_products + " " + t("asof-suffix");
 
