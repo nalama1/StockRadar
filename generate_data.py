@@ -5,7 +5,12 @@ generate_data.py
 2) Joins them by product_id and computes the inventory metrics.
 3) Writes web/data.json, which the dashboard reads.
 
-All data is synthetic test data. No real people or companies involved.
+Each product now stores bilingual fields:
+  name_es / name_en, category_es / category_en,
+  recommendation_es / recommendation_en.
+
+Internal status values (no_sales, stockout_risk, overstock, ok) never change.
+All calculations are done by code; AI never computes numbers.
 
 Usage:
     python generate_data.py              # rule-based recommendations
@@ -34,38 +39,50 @@ HIGH_COVERAGE = 45
 NO_SALES_DAYS = 30
 TARGET_DAYS = 30  # ideal stock = 30 days of sales
 
-# name, category, unit cost (USD), base daily units, behavior
+# Bilingual category map: internal key -> (es, en)
+CATEGORY_NAMES = {
+    "Lácteos":           ("Lácteos",          "Dairy"),
+    "Granos":            ("Granos",            "Grains"),
+    "Abarrotes":         ("Abarrotes",         "Groceries"),
+    "Bebidas":           ("Bebidas",           "Beverages"),
+    "Limpieza":          ("Limpieza",          "Cleaning"),
+    "Cuidado personal":  ("Cuidado personal",  "Personal Care"),
+    "Panadería":         ("Panadería",         "Bakery"),
+}
+
+# name, category key, unit cost (USD), base daily units, behavior
+# name_en is provided as the 6th element
 CATALOG = [
-    ("Leche entera 1L", "Lácteos", 0.85, 40, "declining"),
-    ("Yogur natural 1L", "Lácteos", 1.60, 18, "normal"),
-    ("Queso fresco 500g", "Lácteos", 3.20, 10, "stockout"),
-    ("Mantequilla 250g", "Lácteos", 2.40, 6, "normal"),
-    ("Arroz 2kg", "Granos", 2.10, 35, "normal"),
-    ("Fideos 400g", "Granos", 0.95, 22, "overstock"),
-    ("Lenteja 500g", "Granos", 1.30, 8, "dead"),
-    ("Avena 400g", "Granos", 1.45, 9, "declining"),
-    ("Aceite 1L", "Abarrotes", 3.40, 20, "stockout"),
-    ("Azúcar 2kg", "Abarrotes", 1.90, 25, "normal"),
-    ("Sal 1kg", "Abarrotes", 0.60, 12, "normal"),
-    ("Atún en lata", "Abarrotes", 1.25, 30, "normal"),
-    ("Mermelada 300g", "Abarrotes", 2.00, 5, "dead"),
-    ("Salsa de tomate 400g", "Abarrotes", 1.50, 14, "overstock"),
-    ("Gaseosa cola 2L", "Bebidas", 1.70, 45, "normal"),
-    ("Agua 600ml", "Bebidas", 0.40, 60, "normal"),
-    ("Jugo de naranja 1L", "Bebidas", 1.80, 16, "declining"),
-    ("Cerveza 330ml", "Bebidas", 0.90, 38, "normal"),
-    ("Té helado 500ml", "Bebidas", 1.10, 12, "dead"),
-    ("Energizante 250ml", "Bebidas", 1.35, 10, "overstock"),
-    ("Detergente 1kg", "Limpieza", 3.10, 15, "normal"),
-    ("Jabón de platos", "Limpieza", 1.20, 18, "stockout"),
-    ("Cloro 1L", "Limpieza", 1.00, 11, "normal"),
-    ("Papel higiénico x12", "Limpieza", 5.50, 20, "overstock"),
-    ("Ambientador aerosol", "Limpieza", 2.80, 4, "dead"),
-    ("Shampoo 400ml", "Cuidado personal", 3.60, 9, "normal"),
-    ("Pasta dental 100ml", "Cuidado personal", 1.90, 17, "normal"),
-    ("Desodorante roll-on", "Cuidado personal", 2.50, 7, "declining"),
-    ("Pan de molde", "Panadería", 1.75, 28, "stockout"),
-    ("Galletas de sal", "Panadería", 0.85, 24, "normal"),
+    ("Leche entera 1L",        "Lácteos",          0.85, 40, "declining",  "Whole Milk 1L"),
+    ("Yogur natural 1L",       "Lácteos",          1.60, 18, "normal",     "Natural Yogurt 1L"),
+    ("Queso fresco 500g",      "Lácteos",          3.20, 10, "stockout",   "Fresh Cheese 500g"),
+    ("Mantequilla 250g",       "Lácteos",          2.40,  6, "normal",     "Butter 250g"),
+    ("Arroz 2kg",              "Granos",           2.10, 35, "normal",     "Rice 2kg"),
+    ("Fideos 400g",            "Granos",           0.95, 22, "overstock",  "Pasta 400g"),
+    ("Lenteja 500g",           "Granos",           1.30,  8, "dead",       "Lentils 500g"),
+    ("Avena 400g",             "Granos",           1.45,  9, "declining",  "Oats 400g"),
+    ("Aceite 1L",              "Abarrotes",        3.40, 20, "stockout",   "Cooking Oil 1L"),
+    ("Azúcar 2kg",             "Abarrotes",        1.90, 25, "normal",     "Sugar 2kg"),
+    ("Sal 1kg",                "Abarrotes",        0.60, 12, "normal",     "Salt 1kg"),
+    ("Atún en lata",           "Abarrotes",        1.25, 30, "normal",     "Canned Tuna"),
+    ("Mermelada 300g",         "Abarrotes",        2.00,  5, "dead",       "Jam 300g"),
+    ("Salsa de tomate 400g",   "Abarrotes",        1.50, 14, "overstock",  "Tomato Sauce 400g"),
+    ("Gaseosa cola 2L",        "Bebidas",          1.70, 45, "normal",     "Cola Soda 2L"),
+    ("Agua 600ml",             "Bebidas",          0.40, 60, "normal",     "Water 600ml"),
+    ("Jugo de naranja 1L",     "Bebidas",          1.80, 16, "declining",  "Orange Juice 1L"),
+    ("Cerveza 330ml",          "Bebidas",          0.90, 38, "normal",     "Beer 330ml"),
+    ("Té helado 500ml",        "Bebidas",          1.10, 12, "dead",       "Iced Tea 500ml"),
+    ("Energizante 250ml",      "Bebidas",          1.35, 10, "overstock",  "Energy Drink 250ml"),
+    ("Detergente 1kg",         "Limpieza",         3.10, 15, "normal",     "Detergent 1kg"),
+    ("Jabón de platos",        "Limpieza",         1.20, 18, "stockout",   "Dish Soap"),
+    ("Cloro 1L",               "Limpieza",         1.00, 11, "normal",     "Bleach 1L"),
+    ("Papel higiénico x12",    "Limpieza",         5.50, 20, "overstock",  "Toilet Paper x12"),
+    ("Ambientador aerosol",    "Limpieza",         2.80,  4, "dead",       "Air Freshener Spray"),
+    ("Shampoo 400ml",          "Cuidado personal", 3.60,  9, "normal",     "Shampoo 400ml"),
+    ("Pasta dental 100ml",     "Cuidado personal", 1.90, 17, "normal",     "Toothpaste 100ml"),
+    ("Desodorante roll-on",    "Cuidado personal", 2.50,  7, "declining",  "Roll-on Deodorant"),
+    ("Pan de molde",           "Panadería",        1.75, 28, "stockout",   "Sliced Bread"),
+    ("Galletas de sal",        "Panadería",        0.85, 24, "normal",     "Saltine Crackers"),
 ]
 
 
@@ -91,36 +108,53 @@ def demand_factor(d, behavior):
 def stock_for(base, behavior):
     """Current stock according to the product behavior."""
     mult = {
-        "normal": random.uniform(15, 35),
+        "normal":   random.uniform(15, 35),
         "stockout": random.uniform(1, 4),
         "overstock": random.uniform(90, 140),
         "declining": 60,
-        "dead": 50,
+        "dead":      50,
     }[behavior]
     return int(base * mult)
 
 
 def build_sources():
-    """Create the 3 CSV sources and return them as DataFrames."""
+    """Create the 3 CSV sources and return them as DataFrames.
+
+    products.csv contains exactly 4 columns: product_id, name, category, cost.
+    Bilingual fields (name_en, category_es, category_en) live in CATALOG /
+    CATEGORY_NAMES and are injected into data.json by compute_metrics().
+    """
     os.makedirs(DATA_DIR, exist_ok=True)
 
     products, inventory = [], []
-    for i, (name, category, cost, base, behavior) in enumerate(CATALOG, start=1):
+    for i, row in enumerate(CATALOG, start=1):
+        name_es, category, cost, base, behavior, _name_en = row
         pid = f"P{i:03d}"
-        products.append({"product_id": pid, "name": name, "category": category, "cost": cost})
+        # CSV gets only the original 4 columns
+        products.append({
+            "product_id": pid,
+            "name":       name_es,
+            "category":   category,
+            "cost":       cost,
+        })
         inventory.append({"product_id": pid, "stock": stock_for(base, behavior)})
 
     sales_rows = []
     d = START
     while d <= TODAY:
-        for i, (_, _, _, base, behavior) in enumerate(CATALOG, start=1):
+        for i, row in enumerate(CATALOG, start=1):
+            _, _, _, base, behavior, _ = row
             units = int(np.random.poisson(base * demand_factor(d, behavior)))
-            if units > 0:  # like a real POS: no row if nothing was sold
-                sales_rows.append({"date": d.isoformat(), "product_id": f"P{i:03d}", "units": units})
+            if units > 0:
+                sales_rows.append({
+                    "date": d.isoformat(),
+                    "product_id": f"P{i:03d}",
+                    "units": units,
+                })
         d += timedelta(days=1)
 
-    products_df = pd.DataFrame(products)
-    sales_df = pd.DataFrame(sales_rows)
+    products_df  = pd.DataFrame(products)
+    sales_df     = pd.DataFrame(sales_rows)
     inventory_df = pd.DataFrame(inventory)
 
     products_df.to_csv(f"{DATA_DIR}/products.csv", index=False)
@@ -129,34 +163,85 @@ def build_sources():
     return products_df, sales_df, inventory_df
 
 
-def rule_based_recommendation(p):
-    """Deterministic recommendation (numbers are always exact)."""
+# ---------------------------------------------------------------------------
+# Rule-based recommendations — both languages
+# ---------------------------------------------------------------------------
+
+def rule_based_recommendation_es(p: dict) -> str:
+    """Spanish rule-based recommendation. Numbers always come from code."""
     status = p["status"]
+    name   = p["name_es"]
     if status == "no_sales":
-        text = (f"Lleva {p['days_without_sales']} días sin ventas. Haz una promoción o "
-                f"devuélvelo al proveedor para liberar ${p['tied_capital']:,.0f}.")
-    elif status == "stockout_risk":
+        return (
+            f"Lleva {p['days_without_sales']} días sin ventas. Haz una promoción o "
+            f"devuélvelo al proveedor para liberar ${p['tied_capital']:,.0f}."
+        )
+    if status == "stockout_risk":
         days = round(p["coverage_days"])
         unit = "día" if days == 1 else "días"
-        text = (f"Se agota en {days} {unit}. "
-                f"Compra {p['suggested_purchase']} unidades esta semana.")
-    elif status == "overstock":
-        text = (f"Tiene stock para {p['coverage_days']:.0f} días. No compres más y considera "
-                f"una promoción para liberar ${p['tied_capital']:,.0f}.")
-    else:
-        text = "Stock saludable. No requiere acción."
-    if p["yoy_change_pct"] is not None and p["yoy_change_pct"] <= -30 and status != "no_sales":
+        return (
+            f"Se agota en {days} {unit}. "
+            f"Compra {p['suggested_purchase']} unidades esta semana."
+        )
+    if status == "overstock":
+        return (
+            f"Tiene stock para {p['coverage_days']:.0f} días. No compres más y considera "
+            f"una promoción para liberar ${p['tied_capital']:,.0f}."
+        )
+    # ok
+    text = "Stock saludable. No requiere acción."
+    if p["yoy_change_pct"] is not None and p["yoy_change_pct"] <= -30:
         text += f" Sus ventas cayeron {abs(p['yoy_change_pct']):.0f}% frente a 2025."
     return text
 
 
-def bedrock_recommendation(client, model_id, p):
-    """Ask Amazon Bedrock to phrase the recommendation. Falls back to rules on error."""
+def rule_based_recommendation_en(p: dict) -> str:
+    """English rule-based recommendation. Numbers always come from code."""
+    status = p["status"]
+    name   = p["name_en"]
+    if status == "no_sales":
+        return (
+            f"No sales for {p['days_without_sales']} days. Run a promotion or "
+            f"return to supplier to free up ${p['tied_capital']:,.0f}."
+        )
+    if status == "stockout_risk":
+        days = round(p["coverage_days"])
+        unit = "day" if days == 1 else "days"
+        return (
+            f"Runs out in {days} {unit}. "
+            f"Order {p['suggested_purchase']} units this week."
+        )
+    if status == "overstock":
+        return (
+            f"Stock covers {p['coverage_days']:.0f} days. Stop ordering and consider "
+            f"a promotion to free up ${p['tied_capital']:,.0f}."
+        )
+    # ok
+    text = "Healthy stock. No action needed."
+    if p["yoy_change_pct"] is not None and p["yoy_change_pct"] <= -30:
+        text += f" Sales dropped {abs(p['yoy_change_pct']):.0f}% vs 2025."
+    return text
+
+
+# ---------------------------------------------------------------------------
+# Bedrock recommendations (optional)
+# ---------------------------------------------------------------------------
+
+def bedrock_recommendation(client, model_id: str, p: dict, lang: str) -> str:
+    """
+    Ask Amazon Bedrock to phrase the recommendation in the given language.
+    Falls back to the rule-based text on any error.
+    Numbers are always supplied by the code; the model only rephrases them.
+    """
+    lang_instruction = (
+        "in Spanish" if lang == "es"
+        else "in English"
+    )
     prompt = (
-        "You are an inventory advisor for a supermarket manager. "
-        "Write ONE short, clear recommendation in Spanish (max 2 sentences). "
-        "Use only these facts and do not invent numbers.\n"
-        f"Product: {p['name']}\n"
+        f"You are an inventory advisor for a supermarket manager. "
+        f"Write ONE short, clear recommendation {lang_instruction} (max 2 sentences). "
+        f"Use only these facts and do not invent numbers.\n"
+        f"Product: {p['name_es'] if lang == 'es' else p['name_en']}\n"
         f"Status: {p['status']}\n"
         f"Days of coverage: {p['coverage_days']}\n"
         f"Days without sales: {p['days_without_sales']}\n"
@@ -171,47 +256,71 @@ def bedrock_recommendation(client, model_id, p):
             inferenceConfig={"maxTokens": 120, "temperature": 0.3},
         )
         return response["output"]["message"]["content"][0]["text"].strip()
-    except Exception as error:  # keep the dashboard working no matter what
-        print(f"  Bedrock failed for {p['name']}: {error}")
-        return rule_based_recommendation(p)
+    except Exception as error:
+        fallback = rule_based_recommendation_es if lang == "es" else rule_based_recommendation_en
+        print(f"  Bedrock failed for {p['name_es']} ({lang}): {error}")
+        return fallback(p)
 
 
-def compute_metrics(products, sales, inventory):
-    """JOIN the 3 sources by product_id and compute the metrics per product."""
+# ---------------------------------------------------------------------------
+# Metric computation
+# ---------------------------------------------------------------------------
+
+def compute_metrics(products: pd.DataFrame,
+                    sales: pd.DataFrame,
+                    inventory: pd.DataFrame) -> list[dict]:
+    """JOIN the 3 sources by product_id and compute the metrics per product.
+
+    Bilingual fields (name_es, name_en, category_es, category_en) are injected
+    here from CATALOG / CATEGORY_NAMES so products.csv stays at 4 columns.
+    """
+    # Build a lookup: product_id -> (name_es, name_en, category_es, category_en)
+    translation_lookup: dict[str, tuple[str, str, str, str]] = {}
+    for i, row in enumerate(CATALOG, start=1):
+        name_es, category, _cost, _base, _behavior, name_en = row
+        pid = f"P{i:03d}"
+        translation_lookup[pid] = (
+            name_es,
+            name_en,
+            CATEGORY_NAMES[category][0],
+            CATEGORY_NAMES[category][1],
+        )
+
     sales = sales.copy()
     sales["date"] = pd.to_datetime(sales["date"])
     today = pd.Timestamp(TODAY)
 
     # Last 30 days vs the same 30 days of the previous year
-    last_30 = sales[sales["date"] > today - pd.Timedelta(days=30)]
+    last_30  = sales[sales["date"] > today - pd.Timedelta(days=30)]
     prev_end = today - pd.Timedelta(days=365)
-    prev_30 = sales[(sales["date"] > prev_end - pd.Timedelta(days=30)) & (sales["date"] <= prev_end)]
+    prev_30  = sales[
+        (sales["date"] > prev_end - pd.Timedelta(days=30)) &
+        (sales["date"] <= prev_end)
+    ]
 
-    units_30 = last_30.groupby("product_id")["units"].sum()
+    units_30   = last_30.groupby("product_id")["units"].sum()
     units_prev = prev_30.groupby("product_id")["units"].sum()
-    last_sale = sales.groupby("product_id")["date"].max()
+    last_sale  = sales.groupby("product_id")["date"].max()
 
-    # Units per month and year (for the 2025 vs 2026 chart)
-    sales["year"] = sales["date"].dt.year
+    # Monthly breakdown for the 2025 vs 2026 chart
+    sales["year"]  = sales["date"].dt.year
     sales["month"] = sales["date"].dt.month
     monthly = sales.groupby(["product_id", "year", "month"])["units"].sum()
 
-    # The JOIN (same idea as SQL JOIN ... ON product_id)
     df = products.merge(inventory, on="product_id", how="left")
 
     records = []
     for _, row in df.iterrows():
-        pid = row["product_id"]
-        u30 = int(units_30.get(pid, 0))
-        uprev = int(units_prev.get(pid, 0))
-        daily_avg = u30 / 30
-        days_without = int((today - last_sale[pid]).days) if pid in last_sale else 999
-        stock = int(row["stock"])
-
-        coverage = round(stock / daily_avg, 1) if daily_avg > 0 else None
-        ideal_stock = int(round(daily_avg * TARGET_DAYS))
-        excess_units = max(stock - ideal_stock, 0)
-        tied_capital = round(excess_units * float(row["cost"]), 2)
+        pid    = row["product_id"]
+        u30    = int(units_30.get(pid, 0))
+        uprev  = int(units_prev.get(pid, 0))
+        daily_avg     = u30 / 30
+        days_without  = int((today - last_sale[pid]).days) if pid in last_sale else 999
+        stock         = int(row["stock"])
+        coverage      = round(stock / daily_avg, 1) if daily_avg > 0 else None
+        ideal_stock   = int(round(daily_avg * TARGET_DAYS))
+        excess_units  = max(stock - ideal_stock, 0)
+        tied_capital  = round(excess_units * float(row["cost"]), 2)
         suggested_purchase = max(ideal_stock - stock, 0)
         yoy = round((u30 - uprev) / uprev * 100, 1) if uprev > 0 else None
 
@@ -224,30 +333,42 @@ def compute_metrics(products, sales, inventory):
         else:
             status = "ok"
 
+        # Inject bilingual fields from the in-script lookup (not from the CSV)
+        name_es, name_en, category_es, category_en = translation_lookup[pid]
+
         records.append({
-            "product_id": pid,
-            "name": row["name"],
-            "category": row["category"],
-            "cost": float(row["cost"]),
-            "stock": stock,
-            "units_30d": u30,
-            "daily_avg": round(daily_avg, 2),
-            "coverage_days": coverage,
+            "product_id":       pid,
+            "name":             row["name"],      # original CSV value (backward compat)
+            "name_es":          name_es,
+            "name_en":          name_en,
+            "category":         row["category"],  # original CSV value (backward compat)
+            "category_es":      category_es,
+            "category_en":      category_en,
+            "cost":             float(row["cost"]),
+            "stock":            stock,
+            "units_30d":        u30,
+            "daily_avg":        round(daily_avg, 2),
+            "coverage_days":    coverage,
             "days_without_sales": days_without,
-            "yoy_change_pct": yoy,
-            "ideal_stock": ideal_stock,
-            "tied_capital": tied_capital,
+            "yoy_change_pct":   yoy,
+            "ideal_stock":      ideal_stock,
+            "tied_capital":     tied_capital,
             "suggested_purchase": suggested_purchase,
-            "status": status,
+            "status":           status,
             "monthly_2025": [int(monthly.get((pid, 2025, m), 0)) for m in range(1, 13)],
             "monthly_2026": [int(monthly.get((pid, 2026, m), 0)) for m in range(1, 13)],
         })
     return records
 
 
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--bedrock", action="store_true", help="use Amazon Bedrock for recommendations")
+    parser.add_argument("--bedrock", action="store_true",
+                        help="use Amazon Bedrock for recommendations")
     parser.add_argument("--model-id", default="us.amazon.nova-micro-v1:0",
                         help="check the exact model ID in your Bedrock console")
     parser.add_argument("--region", default="us-east-1")
@@ -260,23 +381,29 @@ def main():
     print("2) Joining sources and computing metrics...")
     records = compute_metrics(products, sales, inventory)
 
-    print("3) Writing recommendations...")
+    print("3) Writing recommendations (ES + EN)...")
     client = None
     if args.bedrock:
         import boto3
         client = boto3.client("bedrock-runtime", region_name=args.region)
+
     for p in records:
-        p["recommendation"] = (
-            bedrock_recommendation(client, args.model_id, p) if client else rule_based_recommendation(p)
-        )
+        if client:
+            p["recommendation_es"] = bedrock_recommendation(client, args.model_id, p, "es")
+            p["recommendation_en"] = bedrock_recommendation(client, args.model_id, p, "en")
+        else:
+            p["recommendation_es"] = rule_based_recommendation_es(p)
+            p["recommendation_en"] = rule_based_recommendation_en(p)
+        # Keep "recommendation" pointing to the Spanish text for backward compatibility
+        p["recommendation"] = p["recommendation_es"]
 
     summary = {
-        "as_of": TODAY.isoformat(),
-        "total_products": len(records),
-        "no_sales": sum(p["status"] == "no_sales" for p in records),
-        "stockout_risk": sum(p["status"] == "stockout_risk" for p in records),
-        "overstock": sum(p["status"] == "overstock" for p in records),
-        "ok": sum(p["status"] == "ok" for p in records),
+        "as_of":            TODAY.isoformat(),
+        "total_products":   len(records),
+        "no_sales":         sum(p["status"] == "no_sales"       for p in records),
+        "stockout_risk":    sum(p["status"] == "stockout_risk"  for p in records),
+        "overstock":        sum(p["status"] == "overstock"      for p in records),
+        "ok":               sum(p["status"] == "ok"             for p in records),
         "tied_capital_total": round(sum(p["tied_capital"] for p in records), 2),
     }
 
