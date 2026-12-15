@@ -7,8 +7,7 @@
 ---
 ![Stock Radar dashboard](docs/images/dashboard(EN).png)
 
-🎬 **Demo video** · [3:04, narrated](https://d3d6tvcuajd2va.cloudfront.net/StockRadar/index.html)
-
+🎬 **Demo video** · [2:58, narrated](https://d3d6tvcuajd2va.cloudfront.net/StockRadar/index.html) *(click **EN** on the page for English narration)*
 ## What is it?
 
 **Stock Radar** is a static inventory dashboard for supermarket managers. A Python batch script generates three synthetic CSV files, joins them by `product_id`, computes the metrics, and writes `web/data.json`. The browser reads that file and shows the manager which products have no movement, which are about to run out, how much capital is tied up in excess inventory, and what to do about each product.
