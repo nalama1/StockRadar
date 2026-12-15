@@ -57,18 +57,29 @@ footer{max-width:1100px;margin:0 auto;padding:8px 16px 32px;color:var(--muted);f
   <section class="cards" id="cards"></section>
   <section class="row">
     <div class="panel">
-      <b id="lbl-chart-title">Productos por estado</b>
+      <b id="lbl-chart-title"></b>
       <div class="chart"><canvas id="statusChart"></canvas></div>
     </div>
+    <!-- #detail always exists; its two children swap between placeholder and product view -->
     <div class="panel" id="detail">
-      <b id="lbl-detail-title">Detalle del producto</b>
-      <p class="sub" id="lbl-detail-hint">Haz clic en un producto de la tabla para ver su recomendación y sus ventas 2025 vs 2026.</p>
+      <!-- Placeholder shown when no product is selected -->
+      <div id="detail-placeholder">
+        <b id="lbl-detail-title"></b>
+        <p class="sub" id="lbl-detail-hint"></p>
+      </div>
+      <!-- Product view shown when a product is selected; hidden otherwise -->
+      <div id="detail-product" style="display:none">
+        <b id="dp-name"></b> <span class="badge" id="dp-badge"></span>
+        <div class="rec" id="dp-rec"></div>
+        <div class="sub" id="dp-meta"></div>
+        <div class="chart"><canvas id="lineChart"></canvas></div>
+      </div>
     </div>
   </section>
   <section class="panel">
     <div class="filters">
-      <select id="fCategory"><option value="" data-i18n="filter-all-cat">Todas las categorías</option></select>
-      <select id="fStatus">  <option value="" data-i18n="filter-all-st" >Todos los estados</option></select>
+      <select id="fCategory"></select>
+      <select id="fStatus"></select>
     </div>
     <div class="wrap"><table>
       <thead><tr id="thead-row"></tr></thead>
@@ -76,7 +87,7 @@ footer{max-width:1100px;margin:0 auto;padding:8px 16px 32px;color:var(--muted);f
     </table></div>
   </section>
 </main>
-<footer id="footer-text">Datos sintéticos de prueba. No incluye información real de personas ni empresas. Inicio de sesión: mejora futura.</footer>
+<footer id="footer-text"></footer>
 
 <script>
 // ============================================================
@@ -84,85 +95,69 @@ footer{max-width:1100px;margin:0 auto;padding:8px 16px 32px;color:var(--muted);f
 // ============================================================
 const T = {
   es: {
-    // header
-    "asof-prefix":       "Datos al",
-    "asof-suffix":       "productos",
-    // cards
-    "card-no-sales":     "Productos sin ventas",
-    "card-stockout":     "Productos por agotarse",
-    "card-overstock":    "Productos con sobrestock",
-    "card-capital":      "Capital inmovilizado",
-    // chart
-    "chart-title":       "Productos por estado",
-    // status labels
+    "asof-prefix":          "Datos al",
+    "asof-suffix":          "productos",
+    "card-no-sales":        "Productos sin ventas",
+    "card-stockout":        "Productos por agotarse",
+    "card-overstock":       "Productos con sobrestock",
+    "card-capital":         "Capital inmovilizado",
+    "chart-title":          "Productos por estado",
     "status-no_sales":      "Sin ventas",
     "status-stockout_risk": "Se agota",
     "status-overstock":     "Sobrestock",
     "status-ok":            "Saludable",
-    // filters
-    "filter-all-cat":    "Todas las categorías",
-    "filter-all-st":     "Todos los estados",
-    // table headers
-    "th-product":        "Producto",
-    "th-category":       "Categoría",
-    "th-stock":          "Stock",
-    "th-coverage":       "Cobertura (días)",
-    "th-no-sales-days":  "Días sin ventas",
-    "th-yoy":            "vs 2025",
-    "th-capital":        "Capital inmovilizado",
-    "th-status":         "Estado",
-    // detail panel
-    "detail-title":      "Detalle del producto",
-    "detail-hint":       "Haz clic en un producto de la tabla para ver su recomendación y sus ventas 2025 vs 2026.",
-    "detail-stock":      "Stock",
-    "detail-ideal":      "Stock recomendado (30 días)",
-    "detail-purchase":   "Compra sugerida",
-    "chart-y-axis":      "Unidades vendidas",
-    // footer
-    "footer":            "Datos sintéticos de prueba. No incluye información real de personas ni empresas. Inicio de sesión: mejora futura.",
+    "filter-all-cat":       "Todas las categorías",
+    "filter-all-st":        "Todos los estados",
+    "th-product":           "Producto",
+    "th-category":          "Categoría",
+    "th-stock":             "Stock",
+    "th-coverage":          "Cobertura (días)",
+    "th-no-sales-days":     "Días sin ventas",
+    "th-yoy":               "vs 2025",
+    "th-capital":           "Capital inmovilizado",
+    "th-status":            "Estado",
+    "detail-title":         "Detalle del producto",
+    "detail-hint":          "Haz clic en un producto de la tabla para ver su recomendación y sus ventas 2025 vs 2026.",
+    "detail-stock":         "Stock",
+    "detail-ideal":         "Stock recomendado (30 días)",
+    "detail-purchase":      "Compra sugerida",
+    "chart-y-axis":         "Unidades vendidas",
+    "footer":               "Datos sintéticos de prueba. No incluye información real de personas ni empresas. Inicio de sesión: mejora futura.",
   },
   en: {
-    // header
-    "asof-prefix":       "Data as of",
-    "asof-suffix":       "products",
-    // cards
-    "card-no-sales":     "Products with no sales",
-    "card-stockout":     "Products about to run out",
-    "card-overstock":    "Overstocked products",
-    "card-capital":      "Tied-up capital",
-    // chart
-    "chart-title":       "Products by status",
-    // status labels
+    "asof-prefix":          "Data as of",
+    "asof-suffix":          "products",
+    "card-no-sales":        "Products with no sales",
+    "card-stockout":        "Products about to run out",
+    "card-overstock":       "Overstocked products",
+    "card-capital":         "Tied-up capital",
+    "chart-title":          "Products by status",
     "status-no_sales":      "No sales",
     "status-stockout_risk": "Stockout risk",
     "status-overstock":     "Overstock",
     "status-ok":            "Healthy",
-    // filters
-    "filter-all-cat":    "All categories",
-    "filter-all-st":     "All statuses",
-    // table headers
-    "th-product":        "Product",
-    "th-category":       "Category",
-    "th-stock":          "Stock",
-    "th-coverage":       "Coverage (days)",
-    "th-no-sales-days":  "Days without sales",
-    "th-yoy":            "vs 2025",
-    "th-capital":        "Tied-up capital",
-    "th-status":         "Status",
-    // detail panel
-    "detail-title":      "Product detail",
-    "detail-hint":       "Click a product in the table to see its recommendation and 2025 vs 2026 sales.",
-    "detail-stock":      "Stock",
-    "detail-ideal":      "Recommended stock (30 days)",
-    "detail-purchase":   "Suggested order",
-    "chart-y-axis":      "Units sold",
-    // footer
-    "footer":            "Synthetic test data. No real people or companies included. Login: future improvement.",
+    "filter-all-cat":       "All categories",
+    "filter-all-st":        "All statuses",
+    "th-product":           "Product",
+    "th-category":          "Category",
+    "th-stock":             "Stock",
+    "th-coverage":          "Coverage (days)",
+    "th-no-sales-days":     "Days without sales",
+    "th-yoy":               "vs 2025",
+    "th-capital":           "Tied-up capital",
+    "th-status":            "Status",
+    "detail-title":         "Product detail",
+    "detail-hint":          "Click a product in the table to see its recommendation and 2025 vs 2026 sales.",
+    "detail-stock":         "Stock",
+    "detail-ideal":         "Recommended stock (30 days)",
+    "detail-purchase":      "Suggested order",
+    "chart-y-axis":         "Units sold",
+    "footer":               "Synthetic test data. No real people or companies included. Login: future improvement.",
   }
 };
 
 // ============================================================
-// State
+// Constants
 // ============================================================
 const STATUS_CLS   = { no_sales: "red", stockout_risk: "orange", overstock: "yellow", ok: "green" };
 const STATUS_COLOR = { no_sales: "#dc2626", stockout_risk: "#ea580c", overstock: "#ca8a04", ok: "#16a34a" };
@@ -171,14 +166,37 @@ const MONTHS_ES    = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct
 const MONTHS_EN    = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 const money = v => "$" + Math.round(v).toLocaleString("en-US");
-let DATA = null, statusChart = null, lineChart = null;
-let lang = localStorage.getItem("sr-lang") || "es";
 
 // ============================================================
-// Language switch
+// State
+// ============================================================
+let DATA            = null;
+let statusChart     = null;
+let lineChart       = null;
+let lang            = localStorage.getItem("sr-lang") || "es";
+let selectedProduct = null;  // the full product object currently shown in the detail panel
+
+// Category filter stores the INTERNAL category key (always Spanish, matches data.json "category")
+// so it survives language switches without losing its value.
+let activeCategoryKey = "";
+let activeStatusKey   = "";
+
+// ============================================================
+// Helpers
 // ============================================================
 function t(key) { return T[lang][key] || key; }
 
+function escHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// ============================================================
+// Language switch — single entry point
+// ============================================================
 function setLang(l) {
   lang = l;
   localStorage.setItem("sr-lang", l);
@@ -188,68 +206,85 @@ function setLang(l) {
   if (DATA) applyLang();
 }
 
+// applyLang() redraws every visible piece of text in the current language.
 function applyLang() {
   const s = DATA.summary;
 
-  // Header
+  // --- Header
   document.getElementById("asof").textContent =
     t("asof-prefix") + " " + s.as_of + " · " + s.total_products + " " + t("asof-suffix");
 
-  // Cards — rebuild to pick up translated labels
+  // --- Summary cards
   document.getElementById("cards").innerHTML = [
-    [s.no_sales,                   t("card-no-sales"),  "var(--red)"],
-    [s.stockout_risk,              t("card-stockout"),  "var(--orange)"],
-    [s.overstock,                  t("card-overstock"), "var(--yellow)"],
-    [money(s.tied_capital_total),  t("card-capital"),   "var(--blue)"],
-  ].map(c => `<div class="card"><div class="n" style="color:${c[2]}">${c[0]}</div><div class="l">${c[1]}</div></div>`).join("");
+    [s.no_sales,                  t("card-no-sales"),  "var(--red)"],
+    [s.stockout_risk,             t("card-stockout"),  "var(--orange)"],
+    [s.overstock,                 t("card-overstock"), "var(--yellow)"],
+    [money(s.tied_capital_total), t("card-capital"),   "var(--blue)"],
+  ].map(([val, lbl, color]) =>
+    `<div class="card"><div class="n" style="color:${color}">${val}</div><div class="l">${lbl}</div></div>`
+  ).join("");
 
-  // Chart title
+  // --- Doughnut chart title + legend labels
   document.getElementById("lbl-chart-title").textContent = t("chart-title");
-
-  // Status chart labels
   if (statusChart) {
-    statusChart.data.labels = ["no_sales","stockout_risk","overstock","ok"].map(k => t("status-" + k));
+    statusChart.data.labels =
+      ["no_sales","stockout_risk","overstock","ok"].map(k => t("status-" + k));
     statusChart.update();
   }
 
-  // Filter — first option
-  document.querySelector("#fCategory option[value='']").textContent = t("filter-all-cat");
-  document.querySelector("#fStatus   option[value='']").textContent = t("filter-all-st");
-
-  // Filter status options (all non-empty)
-  document.querySelectorAll("#fStatus option[value]:not([value=''])").forEach(opt => {
-    opt.textContent = t("status-" + opt.value);
-  });
-
-  // Category options — rebuild with translated names
-  const selectedCat = document.getElementById("fCategory").value;
-  const catSel = document.getElementById("fCategory");
-  // Remove all options except the first (all-categories)
-  while (catSel.options.length > 1) catSel.remove(1);
-  const cats = [...new Set(DATA.products.map(p => lang === "es" ? p.category_es : p.category_en))].sort();
-  cats.forEach(c => {
-    const opt = document.createElement("option");
-    opt.value = c;
-    opt.textContent = c;
-    catSel.appendChild(opt);
-  });
-  // Restore selection if possible
-  if ([...catSel.options].some(o => o.value === selectedCat)) catSel.value = selectedCat;
-
-  // Table headers
-  document.getElementById("thead-row").innerHTML =
-    ["th-product","th-category","th-stock","th-coverage","th-no-sales-days","th-yoy","th-capital","th-status"]
-    .map(k => `<th>${t(k)}</th>`).join("");
-
-  // Detail panel labels
+  // --- Detail panel: placeholder labels (always updated; hidden when product is shown)
   document.getElementById("lbl-detail-title").textContent = t("detail-title");
   document.getElementById("lbl-detail-hint").textContent  = t("detail-hint");
 
-  // Footer
+  // --- Category filter: rebuild options using translated names.
+  //     The select's value is always the INTERNAL key (data.json "category" column),
+  //     so selecting "Lácteos" in ES and switching to EN keeps the filter active.
+  const catSel = document.getElementById("fCategory");
+  catSel.innerHTML = `<option value="">${escHtml(t("filter-all-cat"))}</option>`;
+  // Collect unique internal category keys and sort by their translated display name
+  const catKeys = [...new Set(DATA.products.map(p => p.category))];
+  catKeys
+    .sort((a, b) => {
+      const display = p => lang === "es"
+        ? DATA.products.find(x => x.category === p).category_es
+        : DATA.products.find(x => x.category === p).category_en;
+      return display(a).localeCompare(display(b));
+    })
+    .forEach(key => {
+      const label = DATA.products.find(p => p.category === key);
+      const display = lang === "es" ? label.category_es : label.category_en;
+      const opt = document.createElement("option");
+      opt.value       = key;           // always the internal key
+      opt.textContent = display;
+      catSel.appendChild(opt);
+    });
+  catSel.value = activeCategoryKey;   // restore saved key (empty string = "all")
+
+  // --- Status filter: rebuild options (values are always internal keys)
+  const stSel = document.getElementById("fStatus");
+  stSel.innerHTML = `<option value="">${escHtml(t("filter-all-st"))}</option>`;
+  ["no_sales","stockout_risk","overstock","ok"].forEach(k => {
+    const opt = document.createElement("option");
+    opt.value       = k;
+    opt.textContent = t("status-" + k);
+    stSel.appendChild(opt);
+  });
+  stSel.value = activeStatusKey;
+
+  // --- Table headers
+  document.getElementById("thead-row").innerHTML =
+    ["th-product","th-category","th-stock","th-coverage","th-no-sales-days",
+     "th-yoy","th-capital","th-status"]
+    .map(k => `<th>${t(k)}</th>`).join("");
+
+  // --- Footer
   document.getElementById("footer-text").textContent = t("footer");
 
-  // Re-render table rows with new language
+  // --- Table rows (respects active filters and re-highlights the selected row)
   renderTable();
+
+  // --- Detail panel: re-render in new language if a product is open
+  if (selectedProduct) renderDetail();
 }
 
 // ============================================================
@@ -264,16 +299,7 @@ fetch("data.json")
   });
 
 function init() {
-  // Build status filter options (values are always internal English keys)
-  const stSel = document.getElementById("fStatus");
-  ["no_sales","stockout_risk","overstock","ok"].forEach(k => {
-    const opt = document.createElement("option");
-    opt.value = k;
-    opt.textContent = t("status-" + k);
-    stSel.appendChild(opt);
-  });
-
-  // Build status doughnut chart
+  // Build the doughnut chart (labels and data only; applyLang updates labels later)
   statusChart = new Chart(document.getElementById("statusChart"), {
     type: "doughnut",
     data: {
@@ -288,10 +314,17 @@ function init() {
     options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
   });
 
-  document.getElementById("fCategory").onchange = renderTable;
-  document.getElementById("fStatus").onchange   = renderTable;
+  // Filter change handlers — save the internal key, then re-render
+  document.getElementById("fCategory").addEventListener("change", e => {
+    activeCategoryKey = e.target.value;
+    renderTable();
+  });
+  document.getElementById("fStatus").addEventListener("change", e => {
+    activeStatusKey = e.target.value;
+    renderTable();
+  });
 
-  // Apply language (also builds cards, table headers, category options, table rows)
+  // First full paint
   applyLang();
 }
 
@@ -299,29 +332,26 @@ function init() {
 // Table rendering
 // ============================================================
 function renderTable() {
-  const catVal = document.getElementById("fCategory").value;
-  const stVal  = document.getElementById("fStatus").value;
-
-  // Category filter works against the translated category name
+  // Both filters use internal keys, so they work regardless of current language
   const rows = DATA.products
-    .filter(p => {
-      const catDisplay = lang === "es" ? p.category_es : p.category_en;
-      return (!catVal || catDisplay === catVal) && (!stVal || p.status === stVal);
-    })
+    .filter(p =>
+      (!activeCategoryKey || p.category === activeCategoryKey) &&
+      (!activeStatusKey   || p.status   === activeStatusKey)
+    )
     .sort((a, b) =>
       STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.tied_capital - a.tied_capital
     );
 
   document.getElementById("tbody").innerHTML = rows.map(p => {
-    const name     = lang === "es" ? p.name_es     : p.name_en;
-    const category = lang === "es" ? p.category_es : p.category_en;
-    const yoy      = p.yoy_change_pct === null
-      ? "—"
-      : (p.yoy_change_pct > 0 ? "+" : "") + p.yoy_change_pct + "%";
-    const yoyColor = p.yoy_change_pct !== null && p.yoy_change_pct <= -30
-      ? "var(--red)" : "inherit";
+    const name        = lang === "es" ? p.name_es     : p.name_en;
+    const category    = lang === "es" ? p.category_es : p.category_en;
     const statusLabel = t("status-" + p.status);
-    return `<tr data-id="${p.product_id}">
+    const yoy         = p.yoy_change_pct === null
+      ? "—" : (p.yoy_change_pct > 0 ? "+" : "") + p.yoy_change_pct + "%";
+    const yoyColor    = p.yoy_change_pct !== null && p.yoy_change_pct <= -30
+      ? "var(--red)" : "inherit";
+    const isSel       = selectedProduct && selectedProduct.product_id === p.product_id;
+    return `<tr data-id="${p.product_id}"${isSel ? ' class="sel"' : ""}>
       <td>${escHtml(name)}</td>
       <td>${escHtml(category)}</td>
       <td>${p.stock}</td>
@@ -333,36 +363,49 @@ function renderTable() {
     </tr>`;
   }).join("");
 
+  // Attach click handlers to the freshly created rows
   document.querySelectorAll("#tbody tr").forEach(tr =>
-    tr.addEventListener("click", () => showDetail(tr.dataset.id))
+    tr.addEventListener("click", () => {
+      selectedProduct = DATA.products.find(p => p.product_id === tr.dataset.id);
+      // Mark selected row (re-use existing DOM; no full re-render needed)
+      document.querySelectorAll("#tbody tr").forEach(r =>
+        r.classList.toggle("sel", r === tr)
+      );
+      renderDetail();
+    })
   );
 }
 
 // ============================================================
-// Detail panel
+// Detail panel rendering
 // ============================================================
-function showDetail(id) {
-  const p = DATA.products.find(x => x.product_id === id);
-  document.querySelectorAll("#tbody tr").forEach(tr =>
-    tr.classList.toggle("sel", tr.dataset.id === id)
-  );
-
-  const name       = lang === "es" ? p.name_es     : p.name_en;
-  const rec        = lang === "es" ? p.recommendation_es : p.recommendation_en;
+function renderDetail() {
+  // renderDetail() is always called with selectedProduct already set.
+  const p           = selectedProduct;
+  const name        = lang === "es" ? p.name_es        : p.name_en;
+  const rec         = lang === "es" ? p.recommendation_es : p.recommendation_en;
   const statusLabel = t("status-" + p.status);
   const months      = lang === "es" ? MONTHS_ES : MONTHS_EN;
 
-  document.getElementById("detail").innerHTML = `
-    <b>${escHtml(name)}</b> <span class="badge ${STATUS_CLS[p.status]}">${escHtml(statusLabel)}</span>
-    <div class="rec">${escHtml(rec)}</div>
-    <div class="sub">
-      ${t("detail-stock")}: ${p.stock} ·
-      ${t("detail-ideal")}: ${p.ideal_stock} ·
-      ${t("detail-purchase")}: ${p.suggested_purchase}
-    </div>
-    <div class="chart"><canvas id="lineChart"></canvas></div>`;
+  // Switch visibility: hide placeholder, show product view
+  document.getElementById("detail-placeholder").style.display = "none";
+  document.getElementById("detail-product").style.display     = "block";
 
-  if (lineChart) lineChart.destroy();
+  // Update each static element in the product view individually —
+  // this avoids destroying the <canvas> element that Chart.js needs.
+  document.getElementById("dp-name").textContent  = name;
+  const badge = document.getElementById("dp-badge");
+  badge.textContent = statusLabel;
+  badge.className   = "badge " + STATUS_CLS[p.status];
+
+  document.getElementById("dp-rec").textContent  = rec;
+  document.getElementById("dp-meta").textContent =
+    t("detail-stock")    + ": " + p.stock         + " · " +
+    t("detail-ideal")    + ": " + p.ideal_stock    + " · " +
+    t("detail-purchase") + ": " + p.suggested_purchase;
+
+  // Rebuild the line chart (destroy previous instance first)
+  if (lineChart) { lineChart.destroy(); lineChart = null; }
   lineChart = new Chart(document.getElementById("lineChart"), {
     type: "line",
     data: {
@@ -375,21 +418,11 @@ function showDetail(id) {
     options: {
       maintainAspectRatio: false,
       plugins: { legend: { position: "bottom" } },
-      scales: { y: { beginAtZero: true, title: { display: true, text: t("chart-y-axis") } } }
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: t("chart-y-axis") } }
+      }
     }
   });
-}
-
-// ============================================================
-// Helpers
-// ============================================================
-function escHtml(str) {
-  // Escape untrusted strings before inserting via innerHTML
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 </script>
 </body>
